@@ -10,98 +10,83 @@ No Xcode required: built with the Command Line Tools `swiftc` toolchain.
 ## Features
 
 - Lives in the menu bar (`∑` icon). No Dock icon (`LSUIElement` / `.accessory` activation policy).
-- Click the menu bar icon → a small, polished panel opens with ALL 2,281 symbols from
-  symbolsalad.com, organised into one collapsible "dropdown" section per category
-  (Superscript and Subscript expand by default).
-- Each symbol is a large, well-spaced tile (hover states, keyboard focus ring, tooltip showing
-  the Unicode point if the character is invisible).
+- Click the menu bar icon → a popover attached to the icon opens with ALL 2,281 symbols from
+  symbolsalad.com, organised into one collapsible "dropdown" section per category.
+  Superscript and Subscript are the prominent ★ sections (gradient mint tiles).
+- Favourites: click the **star** on any section header to mark it a favourite — favourited
+  sections move to the top of the list, persisted between launches.
+- Each symbol is a large, well-spaced tile with hover states, a keyboard focus ring, and a tooltip
+  showing the Unicode point if the character is invisible.
 - Click a symbol: it is copied to the clipboard, then a synthetic `Cmd+V` is sent to the app
-  you were using (the panel closes, target app regains focus, then the keystroke is posted).
-- If the app lacks **Accessibility permission**, the panel stays open, the symbol is still
-  copied to the clipboard, and a banner explains the exact fix (and can open System Settings).
-- Keyboard-friendly: arrow keys move across the symbol grid, `Enter` pastes, `Tab` moves through
-  search → symbols → quit, `Escape` closes the panel. `Enter` in the search box pastes the first
-  match.
-- Right-click the menu bar icon: "Open Symbol Menu" / "Quit Symbol Menu Bar".
-- `⌘Q` quits (and the Quit button at the bottom of the panel does too). Closing the panel does
-  NOT quit the app.
+  you were using (popover closes, target app regains focus, then the keystroke is posted).
+- If the app lacks **Accessibility permission**, the popover stays open, the symbol is still
+  copied to the clipboard, and a banner explains the exact fix (with an "Open Settings" button).
+  The header pill shows the live state at a glance ("paste ready" / "clipboard only").
+- Keyboard-friendly: arrow keys move across the symbol grid, `Enter` pastes, `Escape` closes the popover.
+- The app runs in the background indefinitely — there is intentionally no Quit button, no ⌘Q and no
+  right-click Quit menu. To stop it, use Force Quit from the Dock, or
+  `launchctl unload ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist`.
 
-## Build
-
-```sh
-cd /Volumes/LLM_FREE/SymbolMenuBar
-./build.sh
-```
-
-This compiles `Sources/*.swift` into `SymbolMenuBar.app` (with `SymbolSalad.json` bundled in
-`Contents/Resources`).
-
-## Run
+## Build & install
 
 ```sh
-./SymbolMenuBar.app/Contents/MacOS/SymbolMenuBar
-# or
-open SymbolMenuBar.app
+cd /Volumes/LLM_FREE/SymbolMenuBar   # or the cloned repo location
+./build.sh    # compiles SymbolMenuBar.app into the repo folder
+./install.sh  # copies the .app into ~/Applications/SymbolMenuBar.app and installs the login item
 ```
+
+- The app is installed into `~/Applications` so it works even when the USB stick is unplugged —
+  re-run `./install.sh` after every rebuild to refresh the installed copy.
+- `./install.sh uninstall` removes the login item
+  (`~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist`); the `~/Applications/SymbolMenuBar.app`
+  copy is left in place.
 
 ## Login auto-start (LaunchAgent)
 
-```sh
-./install.sh          # installs + loads ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist
-./install.sh uninstall
-```
-
-The plist is a per-user LaunchAgent (`ProgramArguments` → the bundled binary, `RunAtLoad` = true,
-no `KeepAlive`). It will not work while `/Volumes/LLM_FREE` is unmounted (launchd will mark the
-job as failed at login and `launchctl list` will show a non-zero exit). The app does not poll or
-retry in that case — mount the volume and re-run `./install.sh`.
+Installed and loaded via `./install.sh`. Per-user LaunchAgent at
+`~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist` with `RunAtLoad = true`,
+`ProgramArguments` → `~/Applications/SymbolMenuBar.app/Contents/MacOS/SymbolMenuBar`.
+No system-wide LaunchDaemon.
 
 ## Accessibility permission (auto-paste)
 
-Clicking a symbol always copies it to the clipboard. To also paste it automatically with a
-synthetic Cmd+V you must grant Accessibility permission:
+Clicking a symbol always copies it to the clipboard. To auto-paste with a synthetic `Cmd+V`,
+allow the app under **System Settings → Privacy & Security → Accessibility**:
 
-1. System Settings → Privacy & Security → Accessibility
-2. Click the `+` button and add `SymbolMenuBar.app` (or the binary inside it)
-3. Restart the app (quit and `open SymbolMenuBar.app`)
+1. Toggle **Symbol Menu Bar** on (or re-add `~/Applications/SymbolMenuBar.app` via the `+` button).
+2. Restart the app (`launchctl unload ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist && launchctl load ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist`)
+   if the banner persists.
 
-Until this is granted, every click still copies the symbol; the panel shows a banner with the
-exact instructions and an "Open Settings" button.
+The header pill shows the live state ("paste ready" green / "clipboard only" amber).
+Note: the grant is tied to the app at its install path — grant it for the
+`~/Applications/SymbolMenuBar.app` copy, not the one on the USB stick.
 
 ## Data
 
 `SymbolSalad.json` is the source of truth (25 categories, 2,281 symbols, extracted from
-symbolsalad.com on 2026-12-15). Edit it to add/remove symbols — the panel reads it at startup.
+symbolsalad.com on 2026-12-15). Edit it to add/remove symbols — the popover reads it at startup.
 Symbols that are invisible on the page (e.g. zero-width space U+200B, combining marks) are kept
 and shown with an "(invisible)" caption.
 
-## Design notes / assumptions
+## Repository layout (for GitHub)
 
-- Stack: Swift + SwiftUI, no third-party dependencies. Panel is a custom `NSPanel` hosting a
-  SwiftUI view (macOS 13+); menu bar via `NSStatusItem` + `.accessory` activation policy.
-- Paste mechanism: copy to clipboard, hide panel, `targetApp.activate()`, ~0.2s delay, then
-  `CGEvent` keystroke (Cmd+V, keycode 9) posted via `.cghidEventTap`. Posting requires
-  Accessibility permission; without it the fallback (clipboard + banner) is used.
-- No Dock icon: `LSUIElement = true` in Info.plist + `.accessory` activation policy.
-- `Layout` note: the panel is a top-center floating window (closes on outside click or Escape);
-  it does not own focus permanently — clicking anywhere outside closes it.
+```
+Sources/        — Swift sources (main, AppDelegate, PanelView, Model, PasteController)
+SymbolSalad.json
+build.sh, install.sh — build & login-item scripts
+README.md
+```
 
-## What was verified / not verified
+The repo deliberately does NOT ship a built `.app` (see `.gitignore`) — build it locally.
 
-- Built cleanly with `swiftc` (no warnings).
-- App launches via `open` (process running) and via the LaunchAgent (`launchctl list` shows it).
-- Copy-to-clipboard verified headlessly (clipboard contains the copied symbol).
-- `AXIsProcessTrusted()` returns `false` until the user grants the permission — expected.
-- **Not verified (by design):** actual `Cmd+V` posting into another app — that would type into
-  whatever app is frontmost on the user's machine, so it was not triggered during testing. The
-  posting path is exercised via the same API (`CGEvent` keyboardEventSource + `post`) that the
-  live app uses.
-- **Not verified:** full GUI interaction (opening the panel, clicking tiles, keyboard navigation) —
-  the desktop automation driver was unavailable in this session and `screencapture` is
-  unreliable/permission-limited. Judgment: the SwiftUI view is straightforward; visual/keyboard
-  polish should be confirmed by clicking the `∑` menu bar icon.
-- **Login startup:** plist validated with `plutil` and `launchctl`; the agent was loaded and the
-  app is running. A real logout/login reboot was not performed — cannot verify first-boot
-  behaviour.
-- Note: the test copied "¹" into the clipboard to validate the copy logic. Your clipboard was not
-  restored (the previous contents were not saved).
+## What was verified (2026-12-15)
+
+- Builds cleanly with `swiftc`.
+- App launches via launchd and stays in the menu bar.
+- Copy-to-clipboard verified headlessly.
+- Accessibility trust state is read at runtime and shown live in the popover header.
+- Not verified: full GUI interaction (popover open animation, star toggles, keyboard flow,
+  actual Cmd+V posting) — desktop automation was unavailable in this session. Trust this
+  before relying on paste.
+- Login startup verified structurally (plist valid, agent loaded, app running). A full
+  logout/login reboot has not been performed.
