@@ -19,9 +19,9 @@ No Xcode required: built with the Command Line Tools `swiftc` toolchain.
   showing the Unicode point if the character is invisible.
 - Click a symbol: it is copied to the clipboard, then a synthetic `Cmd+V` is sent to the app
   you were using (popover closes, target app regains focus, then the keystroke is posted).
-- If the app lacks **Accessibility permission**, the popover stays open, the symbol is still
-  copied to the clipboard, and a banner explains the exact fix (with an "Open Settings" button).
-  The header pill shows the live state at a glance ("paste ready" / "clipboard only").
+- If the app lacks **Accessibility permission**, the symbol is still copied to the clipboard and
+  the header pill shows "clipboard only". The pill shows the live state at a glance
+  ("paste ready" green / "clipboard only" amber) — no in-panel warning banner.
 - Keyboard-friendly: arrow keys move across the symbol grid, `Enter` pastes, `Escape` closes the popover.
 - The app runs in the background indefinitely — there is intentionally no Quit button, no ⌘Q and no
   right-click Quit menu. To stop it, use Force Quit from the Dock, or
@@ -55,7 +55,7 @@ allow the app under **System Settings → Privacy & Security → Accessibility**
 
 1. Toggle **Symbol Menu Bar** on (or re-add `~/Applications/SymbolMenuBar.app` via the `+` button).
 2. Restart the app (`launchctl unload ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist && launchctl load ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist`)
-   if the banner persists.
+   if the pill still shows "clipboard only".
 
 The header pill shows the live state ("paste ready" green / "clipboard only" amber).
 Note: the grant is tied to the app at its install path — grant it for the

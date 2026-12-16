@@ -97,7 +97,6 @@ struct SymbolPanelView: View {
     @FocusState private var focusedId: String?
     @State private var expanded: Set<String> = ["Superscript", "Subscript", "Common"]
     @State private var statusMessage = ""
-    @State private var bannerDismissed = false
     @State private var favorites: Set<String> = SymbolPanelView.loadFavorites()
 
     var isTrusted: Bool { PasteController.isTrusted() }
@@ -131,7 +130,6 @@ struct SymbolPanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if !isTrusted && !bannerDismissed { trustBanner }
             content
             footer
         }
@@ -199,31 +197,6 @@ struct SymbolPanelView: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(Capsule().fill(isTrusted ? Color.green.opacity(0.16) : Color.orange.opacity(0.16)))
-    }
-
-    private var trustBanner: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(systemName: "hand.raised.fill")
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Auto-paste needs Accessibility permission")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text("Symbols copy to the clipboard now. Allow this app in System Settings › Privacy & Security › Accessibility to paste them with Cmd+V.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Button("Open Settings") { PasteController.openAccessibilitySettings() }
-                .controlSize(.small)
-            Button("Dismiss") { bannerDismissed = true }
-                .controlSize(.small)
-                .buttonStyle(.borderless)
-        }
-        .padding(12)
-        .background(Color.orange.opacity(0.16))
-        .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.orange.opacity(0.35)), alignment: .bottom)
     }
 
     private var content: some View {
