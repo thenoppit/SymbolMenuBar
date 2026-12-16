@@ -27,6 +27,8 @@ No Xcode required: built with the Command Line Tools `swiftc` toolchain.
   right-click Quit menu. To stop it, use Force Quit from the Dock, or
   `launchctl unload ~/Library/LaunchAgents/com.theolocke.symbolmenubar.plist`.
 
+![Symbol Menu Bar](image.png)
+
 ## Build & install
 
 ```sh
