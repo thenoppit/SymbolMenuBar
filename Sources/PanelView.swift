@@ -33,14 +33,14 @@ struct SymbolCell: View {
             VStack(spacing: 3) {
                 Text(symbol)
                     .font(.system(size: isInvisible ? 11 : (prominent ? 26 : 22), weight: .semibold))
-                    .foregroundStyle(prominent ? .white : Color(red: 0.08, green: 0.35, blue: 0.18))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
                     .frame(height: 30)
                 if isInvisible {
                     Text("(invisible)")
                         .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(prominent ? .white.opacity(0.75) : .secondary)
+                        .foregroundStyle(.white.opacity(0.5))
                 }
             }
             .frame(width: prominent ? 62 : 56, height: 56)
@@ -50,7 +50,7 @@ struct SymbolCell: View {
                     .strokeBorder(strokeColor, lineWidth: isFocused ? 2.5 : 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: isFocused ? Color(red: 0.06, green: 0.72, blue: 0.38).opacity(0.5) : .clear, radius: 6, x: 0, y: 3)
+            .shadow(color: isFocused ? Color(red: 0.30, green: 0.85, blue: 0.50).opacity(0.4) : .clear, radius: 6, x: 0, y: 3)
         }
         .buttonStyle(.plain)
         .focused(focused, equals: id)
@@ -62,18 +62,18 @@ struct SymbolCell: View {
     private var cellFill: some View {
         if prominent {
             LinearGradient(
-                colors: [Color(red: 0.20, green: 0.83, blue: 0.45), Color(red: 0.16, green: 0.72, blue: 0.55)],
+                colors: [Color(red: 0.14, green: 0.72, blue: 0.48), Color(red: 0.05, green: 0.45, blue: 0.30)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         } else {
-            Color.white.opacity(hovered ? 0.55 : 0.75)
+            Color.white.opacity(hovered ? 0.18 : 0.09)
         }
     }
 
     private var strokeColor: Color {
-        if isFocused { return Color(red: 0.06, green: 0.72, blue: 0.38) }
-        if hovered { return Color(red: 0.30, green: 0.78, blue: 0.45) }
-        return Color(red: 0.45, green: 0.72, blue: 0.56).opacity(0.5)
+        if isFocused { return Color(red: 0.35, green: 0.90, blue: 0.58) }
+        if hovered { return Color.green.opacity(0.45) }
+        return Color.white.opacity(0.14)
     }
 }
 
@@ -136,12 +136,13 @@ struct SymbolPanelView: View {
             footer
         }
         .frame(width: 560, height: 640)
+        .environment(\.colorScheme, .dark)
         .background(
             LinearGradient(
                 colors: [
-                    Color(red: 0.955, green: 0.985, blue: 0.960),
-                    Color(red: 0.878, green: 0.949, blue: 0.905),
-                    Color(red: 0.800, green: 0.910, blue: 0.855)
+                    Color(red: 0.066, green: 0.084, blue: 0.090),
+                    Color(red: 0.078, green: 0.105, blue: 0.098),
+                    Color(red: 0.055, green: 0.078, blue: 0.065)
                 ],
                 startPoint: .top, endPoint: .bottom
             )
@@ -165,7 +166,7 @@ struct SymbolPanelView: View {
                 .frame(width: 42, height: 42)
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.20, green: 0.83, blue: 0.45), Color(red: 0.16, green: 0.72, blue: 0.55)],
+                        colors: [Color(red: 0.16, green: 0.72, blue: 0.50), Color(red: 0.07, green: 0.46, blue: 0.30)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
@@ -173,10 +174,10 @@ struct SymbolPanelView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Symbol Salad")
                     .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(Color(red: 0.06, green: 0.32, blue: 0.16))
+                    .foregroundStyle(.white)
                 Text("\(library.categories.reduce(0) { $0 + $1.symbols.count }) symbols · \(library.categories.count) categories")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color(red: 0.30, green: 0.42, blue: 0.34))
+                    .foregroundStyle(.white.opacity(0.55))
             }
             Spacer()
             statusPill
@@ -189,15 +190,15 @@ struct SymbolPanelView: View {
     private var statusPill: some View {
         HStack(spacing: 5) {
             Circle()
-                .fill(isTrusted ? Color(red: 0.10, green: 0.72, blue: 0.38) : Color.orange)
+                .fill(isTrusted ? Color.green : Color.orange)
                 .frame(width: 7, height: 7)
             Text(isTrusted ? "paste ready" : "clipboard only")
                 .font(.system(size: 10, weight: .semibold))
         }
-        .foregroundStyle(isTrusted ? Color(red: 0.06, green: 0.42, blue: 0.20) : Color(red: 0.62, green: 0.34, blue: 0.05))
+        .foregroundStyle(isTrusted ? Color(red: 0.45, green: 0.95, blue: 0.62) : Color(red: 0.95, green: 0.76, blue: 0.42))
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
-        .background(Capsule().fill(isTrusted ? Color(red: 0.10, green: 0.72, blue: 0.38).opacity(0.14) : Color.orange.opacity(0.16)))
+        .background(Capsule().fill(isTrusted ? Color.green.opacity(0.16) : Color.orange.opacity(0.16)))
     }
 
     private var trustBanner: some View {
@@ -207,10 +208,10 @@ struct SymbolPanelView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Auto-paste needs Accessibility permission")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.55, green: 0.28, blue: 0.02))
+                    .foregroundStyle(.white)
                 Text("Symbols copy to the clipboard now. Allow this app in System Settings › Privacy & Security › Accessibility to paste them with Cmd+V.")
                     .font(.system(size: 10))
-                    .foregroundStyle(Color(red: 0.50, green: 0.38, blue: 0.18))
+                    .foregroundStyle(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -221,8 +222,8 @@ struct SymbolPanelView: View {
                 .buttonStyle(.borderless)
         }
         .padding(12)
-        .background(Color.yellow.opacity(0.32))
-        .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.orange.opacity(0.4)), alignment: .bottom)
+        .background(Color.orange.opacity(0.16))
+        .overlay(Rectangle().frame(height: 1).foregroundStyle(Color.orange.opacity(0.35)), alignment: .bottom)
     }
 
     private var content: some View {
@@ -260,28 +261,28 @@ struct SymbolPanelView: View {
                     HStack(spacing: 9) {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color(red: 0.30, green: 0.42, blue: 0.34))
+                            .foregroundStyle(.white.opacity(0.65))
                             .frame(width: 18, height: 24)
                         Text(cat.name)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.06, green: 0.32, blue: 0.16))
+                            .foregroundStyle(.white)
                         if prominent {
                             Text("★")
                                 .font(.system(size: 11))
-                                .foregroundStyle(Color(red: 0.85, green: 0.61, blue: 0.12))
+                                .foregroundStyle(Color(red: 0.95, green: 0.78, blue: 0.32))
                         }
                         Text("\(cat.symbols.count)")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color(red: 0.28, green: 0.44, blue: 0.33))
+                            .foregroundStyle(.white.opacity(0.80))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(Capsule().fill(Color(red: 0.80, green: 0.87, blue: 0.84).opacity(0.6)))
+                            .background(Capsule().fill(.white.opacity(0.12)))
                         Spacer()
                     }
                     .contentShape(Rectangle())
                     .frame(height: 36)
                     .padding(.horizontal, 10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(isExpanded ? 0.9 : 0.7)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(isExpanded ? 0.14 : 0.07)))
                 }
                 .buttonStyle(.plain)
 
@@ -290,12 +291,12 @@ struct SymbolPanelView: View {
                 } label: {
                     Image(systemName: isFavorite ? "star.fill" : "star")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(isFavorite ? Color(red: 0.85, green: 0.61, blue: 0.12) : Color(red: 0.55, green: 0.62, blue: 0.58))
+                        .foregroundStyle(isFavorite ? Color(red: 0.95, green: 0.78, blue: 0.32) : .white.opacity(0.45))
                         .contentShape(Rectangle())
                         .frame(width: 34, height: 34)
                         .background(
                             RoundedRectangle(cornerRadius: 9)
-                                .fill(isFavorite ? Color(red: 0.90, green: 0.72, blue: 0.24).opacity(0.18) : Color.white.opacity(0.55))
+                                .fill(isFavorite ? Color(red: 0.95, green: 0.78, blue: 0.32).opacity(0.16) : .white.opacity(0.07))
                         )
                 }
                 .buttonStyle(.plain)
@@ -325,18 +326,18 @@ struct SymbolPanelView: View {
             if !statusMessage.isEmpty {
                 Text(statusMessage)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color(red: 0.40, green: 0.30, blue: 0.14))
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
                     .truncationMode(.tail)
             } else {
                 Text("Click a symbol to copy & paste it into the app you're using")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color(red: 0.40, green: 0.52, blue: 0.44))
+                    .foregroundStyle(.white.opacity(0.45))
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.5))
+        .background(.white.opacity(0.06))
     }
 
     // MARK: Actions
