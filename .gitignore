@@ -1,0 +1,6 @@
+# Build artifacts
+SymbolMenuBar.app/
+
+# macOS clutter on the exFAT volume
+._*
+.DS_Store
