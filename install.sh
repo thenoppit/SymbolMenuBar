@@ -1,27 +1,24 @@
 #!/bin/bash
 # Install / uninstall the login item (per-user LaunchAgent).
-# The app is installed into ~/Applications so it works even when the
-# USB stick is not plugged in.
+# The app runs in place from this repo (~/Developer/SymbolMenuBar), like
+# Timber and DailyTasks. Nothing is copied elsewhere, so ./install.sh can
+# never drift from the binary the LaunchAgent actually points at.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 LABEL="com.theolocke.symbolmenubar"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-APP="$HOME/Applications/SymbolMenuBar.app"
+APP="$PWD/SymbolMenuBar.app"
 BIN="$APP/Contents/MacOS/SymbolMenuBar"
 
 case "${1:-install}" in
   install)
-    BUILD_APP="$PWD/SymbolMenuBar.app"
-    if [ -d "$BUILD_APP" ]; then
-      rm -rf "$APP"
-      cp -R "$BUILD_APP" "$APP"
-      echo "Installed app: $APP"
-    elif [ ! -f "$BIN" ]; then
-      echo "Error: no build found at $BUILD_APP and $BIN not found. Run ./build.sh first." >&2
+    if [ ! -f "$BIN" ]; then
+      echo "Error: no build found at $BIN. Run ./build.sh first." >&2
       exit 1
     fi
+    echo "Using app: $APP"
     mkdir -p "$HOME/Library/LaunchAgents"
     cat > "$PLIST" << PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -37,16 +34,20 @@ case "${1:-install}" in
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
-    <false/>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
     <key>ProcessType</key>
     <string>Interactive</string>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
 </dict>
 </plist>
 PLIST
-    launchctl unload "$PLIST" 2>/dev/null || true
-    launchctl load "$PLIST"
+    launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$PLIST"
     echo "Installed and loaded: $PLIST"
-    echo "The app will launch at login from $APP"
+    echo "The app launches at login and is kept running from $APP"
     ;;
   uninstall)
     launchctl unload "$PLIST" 2>/dev/null || true

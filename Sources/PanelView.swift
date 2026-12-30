@@ -1,4 +1,13 @@
+import AppKit
 import SwiftUI
+
+//  SymbolPanelView — the popover content.
+//  Restyled with the shared "Stardew × Mole" tokens from Theme.swift:
+//  warm-charcoal panel, cream ink, WARM AMBER primary accent (this app's
+//  own colour in the Stardew family — Timber is leafy green, DailyTasks is
+//  soft sky blue), berry for the degraded "clipboard only" state. All
+//  behaviour (keyboard nav, favourites, expand/collapse, paste flow) is
+//  unchanged.
 
 // MARK: - Symbol cell
 
@@ -31,26 +40,32 @@ struct SymbolCell: View {
     var body: some View {
         Button(action: onPaste) {
             VStack(spacing: 3) {
+                // Symbol glyphs stay on the system font — pixel fonts have
+                // no coverage for arbitrary Unicode symbols.
                 Text(symbol)
-                    .font(.system(size: isInvisible ? 11 : (prominent ? 26 : 22), weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(Theme.symbol(isInvisible ? 11 : (prominent ? 26 : 22), .semibold))
+                    // Cream on a bright amber fill is unreadable; prominent
+                    // cells take the dark ink instead.
+                    .foregroundStyle(prominent ? Theme.bgTop : Theme.cream)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
                     .frame(height: 30)
                 if isInvisible {
                     Text("(invisible)")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .font(Theme.body(9, .medium))
+                        .foregroundStyle(Theme.creamFaint)
                 }
             }
             .frame(width: prominent ? 62 : 56, height: 56)
             .background(cellFill)
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: Theme.radiusCard)
                     .strokeBorder(strokeColor, lineWidth: isFocused ? 2.5 : 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: isFocused ? Color(red: 0.30, green: 0.85, blue: 0.50).opacity(0.4) : .clear, radius: 6, x: 0, y: 3)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard))
+            .shadow(color: isFocused ? Theme.amber.opacity(0.4) : .clear, radius: 6, x: 0, y: 3)
+            .scaleEffect(hovered ? 1.04 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: hovered)
         }
         .buttonStyle(.plain)
         .focused(focused, equals: id)
@@ -62,18 +77,18 @@ struct SymbolCell: View {
     private var cellFill: some View {
         if prominent {
             LinearGradient(
-                colors: [Color(red: 0.14, green: 0.72, blue: 0.48), Color(red: 0.05, green: 0.45, blue: 0.30)],
+                colors: [Theme.amber, Theme.amberDeep],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         } else {
-            Color.white.opacity(hovered ? 0.18 : 0.09)
+            Theme.surface.opacity(hovered ? 1.0 : 0.72)
         }
     }
 
     private var strokeColor: Color {
-        if isFocused { return Color(red: 0.35, green: 0.90, blue: 0.58) }
-        if hovered { return Color.green.opacity(0.45) }
-        return Color.white.opacity(0.14)
+        if isFocused { return Theme.amber }
+        if hovered { return Theme.amber.opacity(0.55) }
+        return Theme.stroke.opacity(0.6)
     }
 }
 
@@ -135,17 +150,8 @@ struct SymbolPanelView: View {
         }
         .frame(width: 560, height: 640)
         .environment(\.colorScheme, .dark)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.066, green: 0.084, blue: 0.090),
-                    Color(red: 0.078, green: 0.105, blue: 0.098),
-                    Color(red: 0.055, green: 0.078, blue: 0.065)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background(Theme.panelGradient)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusPanel))
         .onKeyPress(.escape) { onClose(); return .handled }
         .onKeyPress(.upArrow) { moveSelection(by: -1); return .handled }
         .onKeyPress(.downArrow) { moveSelection(by: 1); return .handled }
@@ -158,24 +164,25 @@ struct SymbolPanelView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "sum")
-                .font(.system(size: 19, weight: .bold))
-                .foregroundStyle(.white)
+            // Pixel Σ logo — same glyph as the menu-bar icon, coloured here.
+            Image(nsImage: PixelIcon.coloredIcon(PixelIcon.sigma,
+                                                 color: NSColor(Theme.bgTop),
+                                                 pointWidth: 22))
                 .frame(width: 42, height: 42)
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.72, blue: 0.50), Color(red: 0.07, green: 0.46, blue: 0.30)],
+                        colors: [Theme.amber, Theme.amberDeep],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Symbol Salad")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(Theme.display(19, .bold))
+                    .foregroundStyle(Theme.cream)
                 Text("\(library.categories.reduce(0) { $0 + $1.symbols.count }) symbols · \(library.categories.count) categories")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .font(Theme.body(11, .medium))
+                    .foregroundStyle(Theme.creamDim)
             }
             Spacer()
             statusPill
@@ -187,16 +194,18 @@ struct SymbolPanelView: View {
 
     private var statusPill: some View {
         HStack(spacing: 5) {
+            // Amber is the accent now, so the degraded state moves to berry
+            // and stays unmistakably a warning.
             Circle()
-                .fill(isTrusted ? Color.green : Color.orange)
+                .fill(isTrusted ? Theme.amber : Theme.berry)
                 .frame(width: 7, height: 7)
             Text(isTrusted ? "paste ready" : "clipboard only")
-                .font(.system(size: 10, weight: .semibold))
+                .font(Theme.display(10, .medium))
         }
-        .foregroundStyle(isTrusted ? Color(red: 0.45, green: 0.95, blue: 0.62) : Color(red: 0.95, green: 0.76, blue: 0.42))
+        .foregroundStyle(isTrusted ? Theme.amber : Theme.berry)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
-        .background(Capsule().fill(isTrusted ? Color.green.opacity(0.16) : Color.orange.opacity(0.16)))
+        .background(Capsule().fill((isTrusted ? Theme.amber : Theme.berry).opacity(0.16)))
     }
 
     private var content: some View {
@@ -233,29 +242,30 @@ struct SymbolPanelView: View {
                 } label: {
                     HStack(spacing: 9) {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.65))
+                            .font(Theme.symbol(10, .bold))
+                            .foregroundStyle(Theme.creamDim)
                             .frame(width: 18, height: 24)
                         Text(cat.name)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .font(Theme.body(15, .semibold))
+                            .foregroundStyle(Theme.cream)
                         if prominent {
                             Text("★")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Color(red: 0.95, green: 0.78, blue: 0.32))
+                                .font(Theme.body(11, .semibold))
+                                .foregroundStyle(Theme.amber)
                         }
                         Text("\(cat.symbols.count)")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.80))
+                            .font(Theme.body(10, .bold))
+                            .foregroundStyle(Theme.cream.opacity(0.75))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(Capsule().fill(.white.opacity(0.12)))
+                            .background(Capsule().fill(Theme.cream.opacity(0.10)))
                         Spacer()
                     }
                     .contentShape(Rectangle())
                     .frame(height: 36)
                     .padding(.horizontal, 10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(isExpanded ? 0.14 : 0.07)))
+                    .background(RoundedRectangle(cornerRadius: Theme.radiusCard)
+                        .fill(Theme.surface.opacity(isExpanded ? 1.0 : 0.6)))
                 }
                 .buttonStyle(.plain)
 
@@ -263,13 +273,13 @@ struct SymbolPanelView: View {
                     toggleFavorite(cat.name)
                 } label: {
                     Image(systemName: isFavorite ? "star.fill" : "star")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(isFavorite ? Color(red: 0.95, green: 0.78, blue: 0.32) : .white.opacity(0.45))
+                        .font(Theme.symbol(16, .semibold))
+                        .foregroundStyle(isFavorite ? Theme.amber : Theme.creamFaint)
                         .contentShape(Rectangle())
                         .frame(width: 34, height: 34)
                         .background(
-                            RoundedRectangle(cornerRadius: 9)
-                                .fill(isFavorite ? Color(red: 0.95, green: 0.78, blue: 0.32).opacity(0.16) : .white.opacity(0.07))
+                            RoundedRectangle(cornerRadius: Theme.radiusChip + 1)
+                                .fill(isFavorite ? Theme.amber.opacity(0.16) : Theme.surface.opacity(0.6))
                         )
                 }
                 .buttonStyle(.plain)
@@ -298,19 +308,21 @@ struct SymbolPanelView: View {
         HStack {
             if !statusMessage.isEmpty {
                 Text(statusMessage)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .font(Theme.body(11, .medium))
+                    .foregroundStyle(Theme.amber)
                     .lineLimit(1)
                     .truncationMode(.tail)
             } else {
                 Text("Click a symbol to copy & paste it into the app you're using")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.45))
+                    .font(Theme.body(11))
+                    // creamFaint (0.42) on a dark footer was too dim to read;
+                    // creamDim (0.64) keeps it quiet but legible.
+                    .foregroundStyle(Theme.creamDim)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.white.opacity(0.06))
+        .background(Theme.surface.opacity(0.5))
     }
 
     // MARK: Actions
