@@ -13,6 +13,8 @@ echo "Compiling Swift sources..."
 swiftc -O -parse-as-library \
   Sources/main.swift \
   Sources/Model.swift \
+  Sources/Descriptions.swift \
+  Sources/PanelExtras.swift \
   Sources/PasteController.swift \
   Sources/AppDelegate.swift \
   Sources/PanelView.swift \
@@ -24,6 +26,12 @@ swiftc -O -parse-as-library \
   -framework QuartzCore
 
 cp SymbolSalad.json "$APP/Contents/Resources/SymbolSalad.json"
+# Hover descriptions live beside the library, and are optional at runtime:
+# SymbolDescriptions.load() degrades to "no descriptions" if this is absent.
+# Regenerate with: python3 make_descriptions.py
+if [ -f SymbolDescriptions.json ]; then
+  cp SymbolDescriptions.json "$APP/Contents/Resources/SymbolDescriptions.json"
+fi
 
 # Bundled pixel font (Pixelify Sans, SIL OFL 1.1 — see Fonts/OFL.txt).
 # Registered at launch via ATSApplicationFontsPath; the app falls back to
